@@ -122,15 +122,18 @@ workouts = {
 
 def get_weather():
     """Fetches today's forecast from Open-Meteo in Fahrenheit."""
-    url = (
-        "https://open-meteo.com"
+    host = "api." + "open-meteo.com"
+    path = "/v1/" + "forecast"
+    query = (
         "?latitude=45.4222&longitude=-75.6824"
         "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
         "&temperature_unit=fahrenheit"
         "&timezone=America%2FNew_York&forecast_days=1"
     )
+    url = f"https://{host}{path}{query}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(url, timeout=10) as response:
+        with urllib.request.urlopen(req, timeout=10) as response:
             data = json.loads(response.read().decode("utf-8"))
             daily = data["daily"]
             high = daily["temperature_2m_max"][0]
@@ -139,6 +142,7 @@ def get_weather():
             return f"  High: {high}°F | Low: {low}°F | Precip Chance: {precip}%"
     except Exception as e:
         return f"  Weather unavailable today ({e})"
+
 
 
 def get_daily_prep(day_name, has_gym):
