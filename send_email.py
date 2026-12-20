@@ -62,6 +62,26 @@ schedule = {
         "5:30-6:50": "free",
         "7:00-8:20": "free",
     },
+    "Saturday": {
+        "8:30-9:50": "free",
+        "10:00-11:20": "free",
+        "11:30-12:50": "free",
+        "1:00-2:20": "free",
+        "2:30-3:50": "free",
+        "4:00-5:20": "free",
+        "5:30-6:50": "free",
+        "7:00-8:20": "free",
+    },
+    "Sunday": {
+        "8:30-9:50": "free",
+        "10:00-11:20": "free",
+        "11:30-12:50": "free",
+        "1:00-2:20": "free",
+        "2:30-3:50": "free",
+        "4:00-5:20": "free",
+        "5:30-6:50": "free",
+        "7:00-8:20": "free",
+    },
 }
 
 # Daily Workout Routine Housing
@@ -144,7 +164,6 @@ def get_weather():
         return f"  Weather unavailable today ({e})"
 
 
-
 def get_daily_prep(day_name, has_gym):
     """Returns targeted pre-workout or club practice prep reminders."""
     if has_gym:
@@ -211,6 +230,7 @@ msg.set_content(
     f"{'-' * 45}\n"
     f"{formatted_schedule}\n\n"
     f"{formatted_workout}\n\n"
+    f"Live Dashboard: https://github.io"
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
