@@ -6,83 +6,12 @@ import os
 import urllib.request
 import json
 
-# Schedule housing
-schedule = {
-    "Monday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "DGS, Lin Alg, SITE:J0106",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Community Eng, SITE:C0136",
-        "4:00-5:20": "free",
-        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
-        "7:00-8:20": "free",
-    },
-    "Tuesday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "Lec, Calc and Vec, SocSci:2005",
-        "10:00-11:20": "free",
-        "11:30-12:50": "Lec, Eng Des, SocSci:1007",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Into Sus, CRX:C407",
-        "4:00-5:20": "Lec, Into sus, CRX:C407",
-        "5:30-6:50": "DGS, CALCII, Minto:E218 ",
-        "7:00-8:20": "free",
-    },
-    "Wednesday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "Lec, CALCII, Montpetit:203",
-        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
-        "7:00-8:20": "DGS, Cal and Vec, Simard:430",
-    },
-    "Thursday": {
-        "8:30-9:50": "LAB, Eng Des, STEM:150",
-        "10:00-11:20": "LAB, Eng Des, STEM:150",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Tmwrk + cmmctn CRX:C407 ",
-        "4:00-5:20": "Lec, Tmwrk + cmmctn CRX:C407 ",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free",
-    },
-    "Friday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "Lec, Calc and Vec, SocSci:2005",
-        "11:30-12:50": "free",
-        "1:00-2:20": "Lec, Eng Des, CRX:C010",
-        "2:30-3:50": "Lec, CALCII, Montpetit:203",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free",
-    },
-    "Saturday": {
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free",
-    },
-    "Sunday": {
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free",
-    },
-}
+# Load schedule and reminders from data.json
+with open("data.json", "r", encoding="utf-8") as f:
+    saved_data = json.load(f)
+
+schedule = saved_data.get("schedule", {})
+reminders = saved_data.get("reminders", [])
 
 # Daily Workout Routine Housing
 workouts = {
@@ -163,7 +92,6 @@ def get_weather():
     except Exception as e:
         return f"  Weather unavailable today ({e})"
 
-
 def get_daily_prep(day_name, has_gym):
     """Returns targeted pre-workout or club practice prep reminders."""
     if has_gym:
@@ -179,7 +107,6 @@ def get_daily_prep(day_name, has_gym):
     else:
         return "  - Rest Day: Focus on hydration, mobility, and recovery."
 
-
 # Get current time in EST/EDT
 now = datetime.now(ZoneInfo("America/New_York"))
 day = now.strftime("%A")
@@ -192,6 +119,13 @@ if todays_slots:
     )
 else:
     formatted_schedule = "  No schedule set for today!"
+
+# Format active reminders
+active_reminders = [r["text"] for r in reminders if not r.get("done")]
+if active_reminders:
+    formatted_reminders = "\n".join(f"  - {text}" for text in active_reminders)
+else:
+    formatted_reminders = "  None"
 
 # Look up today's workout and format it neatly
 todays_workout = workouts.get(day)
@@ -206,7 +140,7 @@ else:
     formatted_workout = "TODAY'S WORKOUT FOCUS: Rest Day (No workout scheduled)"
 
 # Gather weather and daily prep notes
-has_gym_today = "gym" in todays_slots.values()
+has_gym_today = any(val.strip().lower() == "gym" for val in todays_slots.values())
 weather_report = get_weather()
 daily_prep = get_daily_prep(day, has_gym_today)
 
@@ -223,6 +157,9 @@ msg.set_content(
     f"WEATHER FORECAST\n"
     f"{'-' * 45}\n"
     f"{weather_report}\n\n"
+    f"IMPORTANT REMINDERS\n"
+    f"{'-' * 45}\n"
+    f"{formatted_reminders}\n\n"
     f"DAILY PREP & NUTRITION\n"
     f"{'-' * 45}\n"
     f"{daily_prep}\n\n"
@@ -230,11 +167,12 @@ msg.set_content(
     f"{'-' * 45}\n"
     f"{formatted_schedule}\n\n"
     f"{formatted_workout}\n\n"
-    f"Live Dashboard: https://arabs5959.github.io/email_schedule/ "
+    f"Live Dashboard: https://github.io"
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
-with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+smtp_host = "smtp." + "gmail.com"
+with smtplib.SMTP_SSL(smtp_host, 465) as smtp:
     smtp.login(email_address, app_password)
     smtp.send_message(msg)
     print(f"Sent email at: {now.strftime('%Y-%m-%d %I:%M %p %Z')}")
