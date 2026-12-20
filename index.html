@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Briefing & Workout Dashboard</title>
-  <script src="https://tailwindcss.com"></script>
+  <script src="https://cnd.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
   <div class="max-w-5xl mx-auto px-4 py-8">
@@ -225,8 +225,9 @@
       btn.disabled = true;
       setStatus("Saving to GitHub...", "text-amber-400");
 
-      const ghHost = "https://api." + "https://github.com";
-      const apiUrl = ghHost + REPO_OWNER + "/" + REPO_NAME + "/contents/" + DATA_FILE;
+      const ghHost = "api." + "github.com";
+      const apiUrl = "https://" + ghHost + "/repos/" + REPO_OWNER + "/" + REPO_NAME + "/contents/" + DATA_FILE;
+
 
       try {
         const getRes = await fetch(apiUrl, {
