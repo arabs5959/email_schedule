@@ -1,0 +1,25 @@
+name: Scheduled Email
+on: 
+  schedule:
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch:
+jobs:
+  send-email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run email script
+        env:
+            EMAIL_USER: ${{secrets.EMAIL_USER}}
+            EMAIL_PASS: ${{secrets.EMAIL_PASS}}
+        run: python send_email.py
+          
+        
+        
+    
+  
