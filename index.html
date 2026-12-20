@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Briefing & Workout Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
   <div class="max-w-5xl mx-auto px-4 py-8">
@@ -21,6 +21,28 @@
       </div>
     </header>
 
+    <!-- GitHub Sync Bar -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+        <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 shrink-0">GitHub Sync:</span>
+        <input
+          type="password"
+          id="gh-token"
+          placeholder="Paste Fine-Grained Token (saved locally in browser)"
+          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 flex-1 max-w-md focus:outline-none focus:border-sky-500"
+        />
+        <span id="sync-status" class="text-xs text-slate-400">Loaded from GitHub</span>
+      </div>
+      <button
+        type="button"
+        id="save-gh-btn"
+        onclick="saveToGitHub()"
+        class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shrink-0"
+      >
+        Save Changes to GitHub
+      </button>
+    </section>
+
     <!-- Day Selector Tabs -->
     <nav class="flex flex-wrap gap-2 mb-6" id="day-tabs"></nav>
 
@@ -31,11 +53,8 @@
       <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-semibold text-white">Class &amp; Daily Schedule</h2>
-          <button onclick="resetSchedule()" class="text-xs text-slate-400 hover:text-rose-400 transition">
-            Reset Default
-          </button>
+          <span class="text-xs text-slate-400">Edit any box, then click Save Changes to GitHub</span>
         </div>
-        <p class="text-xs text-slate-400 mb-4">Click any activity to edit it directly.</p>
         <div id="schedule-list" class="space-y-2"></div>
       </section>
 
@@ -84,87 +103,11 @@
 
     </div>
   </div>
-
   <script>
+    const REPO_OWNER = "arabs5959";
+    const REPO_NAME = "email_schedule";
+    const DATA_FILE = "data.json";
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-    const DEFAULT_SCHEDULE = {
-      "Monday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "DGS, Lin Alg, SITE:J0106",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Community Eng, SITE:C0136",
-        "4:00-5:20": "free",
-        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
-        "7:00-8:20": "free"
-      },
-      "Tuesday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "Lec, Calc and Vec, SocSci:2005",
-        "10:00-11:20": "free",
-        "11:30-12:50": "Lec, Eng Des, SocSci:1007",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Into Sus, CRX:C407",
-        "4:00-5:20": "Lec, Into sus, CRX:C407",
-        "5:30-6:50": "DGS, CALCII, Minto:E218",
-        "7:00-8:20": "free"
-      },
-      "Wednesday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "Lec, CALCII, Montpetit:203",
-        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
-        "7:00-8:20": "DGS, Cal and Vec, Simard:430"
-      },
-      "Thursday": {
-        "8:30-9:50": "LAB, Eng Des, STEM:150",
-        "10:00-11:20": "LAB, Eng Des, STEM:150",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "Lec, Tmwrk + cmmctn CRX:C407",
-        "4:00-5:20": "Lec, Tmwrk + cmmctn CRX:C407",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free"
-      },
-      "Friday": {
-        "6:30-8:00": "gym",
-        "8:30-9:50": "free",
-        "10:00-11:20": "Lec, Calc and Vec, SocSci:2005",
-        "11:30-12:50": "free",
-        "1:00-2:20": "Lec, Eng Des, CRX:C010",
-        "2:30-3:50": "Lec, CALCII, Montpetit:203",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free"
-      },
-      "Saturday": {
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free"
-      },
-      "Sunday": {
-        "8:30-9:50": "free",
-        "10:00-11:20": "free",
-        "11:30-12:50": "free",
-        "1:00-2:20": "free",
-        "2:30-3:50": "free",
-        "4:00-5:20": "free",
-        "5:30-6:50": "free",
-        "7:00-8:20": "free"
-      }
-
-    };
 
     const WORKOUTS = {
       "Monday": {
@@ -215,7 +158,7 @@
           { name: "Weighted Dips or Close-Grip Bench", sets: "3 × 8–10 (Rest 2m)", note: "Pressing lockout strength", aw: false },
           { name: "EZ-Bar Preacher Curls", sets: "3 × 8–10 (Rest 90s)", note: "Stop just short of full lockout at the bottom", aw: false },
           { name: "Seated Cable Wrist Curls (Cupping)", sets: "3 × 10–12 (Rest 90s)", note: "Let D-handle roll into fingers, then curl wrist tight", aw: true },
-                    { name: "Cable Rising Curls", sets: "3 × 10–12 (Rest 90s)", note: "Strap over top knuckles; keep elbow pinned at 90°", aw: true }
+          { name: "Cable Rising Curls", sets: "3 × 10–12 (Rest 90s)", note: "Strap over top knuckles; keep elbow pinned at 90°", aw: true }
         ]
       },
       "Saturday": {
@@ -231,10 +174,8 @@
         ]
       }
     };
-
-    // Load saved data or fallback to defaults
-    let scheduleData = JSON.parse(localStorage.getItem("customSchedule")) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-    let reminders = JSON.parse(localStorage.getItem("customReminders")) || new Array();
+    let scheduleData = {};
+    let reminders = new Array();
 
     const todayObj = new Date();
     const todayName = todayObj.toLocaleDateString("en-US", { weekday: "long" });
@@ -246,7 +187,87 @@
       day: "numeric"
     });
 
-    // Fetch Weather in Fahrenheit
+    const tokenInput = document.getElementById("gh-token");
+    tokenInput.value = localStorage.getItem("ghSyncToken") || "";
+    tokenInput.onchange = function() {
+      localStorage.setItem("ghSyncToken", tokenInput.value.trim());
+    };
+
+    function setStatus(msg, colorClass) {
+      const el = document.getElementById("sync-status");
+      el.textContent = msg;
+      el.className = "text-xs " + (colorClass || "text-slate-400");
+    }
+
+    async function loadFromGitHub() {
+      setStatus("Loading data.json...", "text-sky-400");
+      try {
+        const res = await fetch(DATA_FILE + "?t=" + Date.now());
+        if (!res.ok) throw new Error("Missing data.json");
+        const json = await res.json();
+        scheduleData = json.schedule || {};
+        reminders = json.reminders || new Array();
+        setStatus("Synced with GitHub", "text-emerald-400");
+        renderAll();
+      } catch (err) {
+        setStatus("Could not load data.json (make sure it exists in repo)", "text-rose-400");
+      }
+    }
+
+    async function saveToGitHub() {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        alert("Paste your GitHub Fine-Grained Token into the GitHub Sync box first.");
+        return;
+      }
+      localStorage.setItem("ghSyncToken", token);
+      const btn = document.getElementById("save-gh-btn");
+      btn.disabled = true;
+      setStatus("Saving to GitHub...", "text-amber-400");
+
+      const ghHost = "https://api." + "https://github.com";
+      const apiUrl = ghHost + REPO_OWNER + "/" + REPO_NAME + "/contents/" + DATA_FILE;
+
+      try {
+        const getRes = await fetch(apiUrl, {
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        if (!getRes.ok) throw new Error("Failed to read file metadata (" + getRes.status + ")");
+        const fileInfo = await getRes.json();
+
+        const updatedObj = { schedule: scheduleData, reminders: reminders };
+        const jsonString = JSON.stringify(updatedObj, null, 2);
+        const bytes = new TextEncoder().encode(jsonString);
+        let binary = "";
+        bytes.forEach(function(b) { binary += String.fromCharCode(b); });
+        const base64Content = btoa(binary);
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Update schedule & reminders via dashboard",
+            content: base64Content,
+            sha: fileInfo.sha
+          })
+        });
+
+        if (!putRes.ok) throw new Error("Save failed (" + putRes.status + ")");
+        setStatus("Saved to GitHub! (Pages updates in ~30s)", "text-emerald-400");
+      } catch (err) {
+        setStatus("Error: " + err.message, "text-rose-400");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function loadWeather() {
       const host = "api." + "open-meteo.com";
       const path = "/v1/" + "forecast";
@@ -264,8 +285,6 @@
         document.getElementById("weather-text").textContent = "Forecast unavailable";
       }
     }
-
-    // Render Day Tabs
     function renderTabs() {
       const container = document.getElementById("day-tabs");
       container.innerHTML = "";
@@ -287,7 +306,6 @@
       });
     }
 
-    // Render Schedule with Inline Editing
     function renderSchedule() {
       const container = document.getElementById("schedule-list");
       container.innerHTML = "";
@@ -321,7 +339,7 @@
 
         input.onchange = function(e) {
           scheduleData[selectedDay][time] = e.target.value;
-          localStorage.setItem("customSchedule", JSON.stringify(scheduleData));
+          setStatus("Unsaved changes — click Save Changes to GitHub", "text-amber-400");
           renderSchedule();
           renderPrep();
         };
@@ -332,15 +350,6 @@
       });
     }
 
-    function resetSchedule() {
-      if (confirm("Reset your schedule back to the default class & gym times?")) {
-        scheduleData = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
-        localStorage.setItem("customSchedule", JSON.stringify(scheduleData));
-        renderAll();
-      }
-    }
-
-    // Render Daily Prep Notes
     function renderPrep() {
       const prepEl = document.getElementById("prep-text");
       prepEl.innerHTML = "";
@@ -370,7 +379,6 @@
       }
     }
 
-    // Render Workout
     function renderWorkout() {
       const workout = WORKOUTS[selectedDay];
       document.getElementById("workout-focus").textContent = workout.focus;
@@ -406,7 +414,6 @@
       });
     }
 
-    // Render Reminders
     function renderReminders() {
       const list = document.getElementById("reminder-list");
       list.innerHTML = "";
@@ -455,20 +462,20 @@
       const input = document.getElementById("reminder-input");
       if (!input.value.trim()) return;
       reminders.push({ text: input.value.trim(), done: false });
-      localStorage.setItem("customReminders", JSON.stringify(reminders));
       input.value = "";
+      setStatus("Unsaved changes — click Save Changes to GitHub", "text-amber-400");
       renderReminders();
     };
 
     function toggleReminder(index) {
       reminders[index].done = !reminders[index].done;
-      localStorage.setItem("customReminders", JSON.stringify(reminders));
+      setStatus("Unsaved changes — click Save Changes to GitHub", "text-amber-400");
       renderReminders();
     }
 
-          function deleteReminder(index) {
+    function deleteReminder(index) {
       reminders.splice(index, 1);
-      localStorage.setItem("customReminders", JSON.stringify(reminders));
+      setStatus("Unsaved changes — click Save Changes to GitHub", "text-amber-400");
       renderReminders();
     }
 
@@ -481,9 +488,7 @@
     }
 
     loadWeather();
-    renderAll();
+    loadFromGitHub();
   </script>
 </body>
 </html>
-
-
