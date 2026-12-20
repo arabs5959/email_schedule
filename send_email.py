@@ -61,6 +61,60 @@ schedule = {
         "7:00-8:20": "free",
     },
 }
+# Daily Workout Routine Housing
+workouts = {
+    "Monday": {
+        "focus": "Heavy Upper Body + Pronation",
+        "exercises": [
+            "1. Flat Barbell Bench Press: 4 x 5-6 (Rest 3m) - Main chest/tricep strength",
+            "2. Weighted Neutral-Grip Pull-Ups: 4 x 5-8 (Rest 3m) - Lat & brachioradialis back pressure",
+            "3. Chest-Supported Machine Row: 3 x 8-10 (Rest 2m) - Upper-back thickness",
+            "4. Incline Dumbbell Press: 3 x 8-10 (Rest 2m) - Upper chest & shoulder stability",
+            "5. Cable Rope Hammer Curls: 3 x 10-12 (Rest 90s) - Thumbs up; builds elbow-lock strength",
+            "6. [ARM WRESTLING] Cable Pronation Pulls: 3 x 10 (Rest 90s) - Strap over thumb; pull back & turn palm down",
+        ],
+    },
+    "Tuesday": {
+        "focus": "Heavy Lower Body + Riser",
+        "exercises": [
+            "1. Barbell Back Squat: 4 x 5-6 (Rest 3m) - Core bracing & lower-body power",
+            "2. Romanian Deadlift (RDL): 3 x 8-10 (Rest 2.5m) - Hamstrings & glutes",
+            "3. Leg Press: 3 x 10-12 (Rest 2m) - Quad hypertrophy",
+            "4. Seated or Lying Leg Curls: 3 x 10-12 (Rest 90s) - Knee stability & hamstring isolation",
+            "5. Standing Calf Raises + Hanging Leg Raises: 3 x 12-15 each (Rest 90s) - Superset calves & abs",
+            "6. [ARM WRESTLING] Cable Rising Curls: 3 x 10-12 (Rest 90s) - Low pulley strap over index/middle knuckles; lift straight up",
+        ],
+    },
+    "Wednesday": {
+        "focus": "Shoulders/Upper + Light Cupping (Pre-Practice)",
+        "exercises": [
+            "1. Seated Dumbbell Overhead Press: 4 x 6-8 (Rest 2.5m) - Overhead pressing strength",
+            "2. Wide-Grip Lat Pulldowns: 3 x 10-12 (Rest 2m) - Controlled lats without straining biceps",
+            "3. Pec Deck or Cable Chest Flyes: 3 x 12-15 (Rest 90s) - Chest isolation",
+            "4. Dumbbell Lateral Raises: 4 x 12-15 (Rest 90s) - Side delts",
+            "5. Cable Rope Tricep Pushdowns + Face Pulls: 3 x 12-15 each (Rest 90s) - Superset triceps & rotator cuff health",
+            "6. [ARM WRESTLING] Light Seated Cable Wrist Curls (Cupping): 2 x 20 (Rest 60s) - Very light weight; blood flow only before Thursday practice",
+        ],
+    },
+    "Thursday": {
+        "focus": "Club Practice (No Morning Lifting)",
+        "exercises": [
+            "No morning gym session. Focus on hydration, protein intake, and joint mobility for tonight's table sparring.",
+        ],
+    },
+    "Friday": {
+        "focus": "Deadlift/Full Upper + Cupping & Riser",
+        "exercises": [
+            "1. Conventional or Trap Bar Deadlift: 4 x 4-5 (Rest 3m) - Total-body posterior chain strength",
+            "2. Bulgarian Split Squats: 3 x 8 / leg (Rest 2m) - Single-leg strength & balance",
+            "3. Single-Arm Dumbbell Row: 3 x 8-10 / arm (Rest 90s) - Heavy lat & grip endurance",
+            "4. Weighted Dips or Close-Grip Bench: 3 x 8-10 (Rest 2m) - Pressing lockout strength",
+            "5. EZ-Bar Preacher Curls: 3 x 8-10 (Rest 90s) - Stop just short of full lockout at the bottom",
+            "6. [ARM WRESTLING] Seated Cable Wrist Curls (Cupping): 3 x 10-12 (Rest 90s) - Let D-handle roll into fingers, then curl wrist tight",
+            "7. [ARM WRESTLING] Cable Rising Curls: 3 x 10-12 (Rest 90s) - Strap over top knuckles; keep elbow pinned at 90°",
+        ],
+    },
+}
 
 # Get current time in EST/EDT
 now = datetime.now(ZoneInfo("America/New_York"))
@@ -74,7 +128,16 @@ if todays_slots:
     )
 else:
     formatted_schedule = "  No schedule set for today!"
-
+todays_workout = workouts.get(day)
+if todays_workout:
+    exercise_list = "\n".join(f"  {ex}" for ex in todays_workout["exercises"])
+    formatted_workout = (
+        f"TODAY'S WORKOUT FOCUS: {todays_workout['focus']}\n"
+        f"{'-' * 45}\n"
+        f"{exercise_list}"
+    )
+else:
+    formatted_workout = "TODAY'S WORKOUT FOCUS: Rest Day (No workout scheduled)"
 # Email setup
 email_address = os.environ.get("EMAIL_USER")
 app_password = os.environ.get("EMAIL_PASS")
@@ -86,6 +149,7 @@ msg["To"] = email_address
 msg.set_content(
     f"Hi! Here is your updated schedule for {day}:\n\n"
     f"{formatted_schedule}\n\n"
+    f"{formatted_workout}\n\n"
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
