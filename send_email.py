@@ -75,8 +75,8 @@ msg.set_content(
 )
 
 
-#email_address = "rabinowalex@gmail.com"
-#app_passowrd = "cibi pelq dzjm epkj"
+
+
 email_adress = os.environ.get("EMAIL_USER")
 app_password = os.environ.get("EMAIL_PASS")
 
