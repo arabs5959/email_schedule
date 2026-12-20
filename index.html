@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Briefing & Workout Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+
+    <!-- Top Header & Weather -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white" id="header-date">Today's Briefing</h1>
+        <p class="text-slate-400 text-sm mt-1">Campus Schedule, Toproll Training &amp; Daily Reminders</p>
+      </div>
+      <div id="weather-box" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm flex items-center gap-3">
+        <span class="text-sky-400 font-semibold">Weather:</span>
+        <span id="weather-text" class="text-slate-300">Loading forecast...</span>
+      </div>
+    </header>
+
+    <!-- Day Selector Tabs -->
+    <nav class="flex flex-wrap gap-2 mb-6" id="day-tabs"></nav>
+
+    <!-- Main Dashboard Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Left Column: Schedule -->
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">Class &amp; Daily Schedule</h2>
+          <button onclick="resetSchedule()" class="text-xs text-slate-400 hover:text-rose-400 transition">
+            Reset Default
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Click any activity to edit it directly.</p>
+        <div id="schedule-list" class="space-y-2"></div>
+      </section>
+
+      <!-- Right Column: Reminders & Prep -->
+      <div class="space-y-6">
+
+        <!-- Important Reminders Card -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
+          <h2 class="text-lg font-semibold text-white mb-3">Important Reminders</h2>
+          <form id="reminder-form" class="flex gap-2 mb-4">
+            <input
+              type="text"
+              id="reminder-input"
+              placeholder="e.g., Lin Alg DGS quiz, wrist wraps..."
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              required
+            />
+            <button type="submit" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+              Add
+            </button>
+          </form>
+          <ul id="reminder-list" class="space-y-2 text-sm"></ul>
+        </section>
+
+        <!-- Daily Prep Card -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
+          <h2 class="text-lg font-semibold text-white mb-2">Daily Prep &amp; Fuel</h2>
+          <div id="prep-text" class="text-sm text-slate-300 space-y-2 leading-relaxed"></div>
+        </section>
+
+      </div>
+
+      <!-- Full-Width Bottom Card: Workout -->
+      <section class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">6:30 – 8:00 AM Training</span>
+            <h2 class="text-xl font-bold text-white" id="workout-focus">Workout Focus</h2>
+          </div>
+          <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full self-start sm:self-auto">
+            Toproll / Full-Body Split
+          </span>
+        </div>
+        <div id="workout-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    const DEFAULT_SCHEDULE = {
+      "Monday": {
+        "6:30-8:00": "gym",
+        "8:30-9:50": "free",
+        "10:00-11:20": "free",
+        "11:30-12:50": "DGS, Lin Alg, SITE:J0106",
+        "1:00-2:20": "free",
+        "2:30-3:50": "Lec, Community Eng, SITE:C0136",
+        "4:00-5:20": "free",
+        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
+        "7:00-8:20": "free"
+      },
+      "Tuesday": {
+        "6:30-8:00": "gym",
+        "8:30-9:50": "Lec, Calc and Vec, SocSci:2005",
+        "10:00-11:20": "free",
+        "11:30-12:50": "Lec, Eng Des, SocSci:1007",
+        "1:00-2:20": "free",
+        "2:30-3:50": "Lec, Into Sus, CRX:C407",
+        "4:00-5:20": "Lec, Into sus, CRX:C407",
+        "5:30-6:50": "DGS, CALCII, Minto:E218",
+        "7:00-8:20": "free"
+      },
+      "Wednesday": {
+        "6:30-8:00": "gym",
+        "8:30-9:50": "free",
+        "10:00-11:20": "free",
+        "11:30-12:50": "free",
+        "1:00-2:20": "free",
+        "2:30-3:50": "free",
+        "4:00-5:20": "Lec, CALCII, Montpetit:203",
+        "5:30-6:50": "Lec, Lin Alg, CBY:C03",
+        "7:00-8:20": "DGS, Cal and Vec, Simard:430"
+      },
+      "Thursday": {
+        "8:30-9:50": "LAB, Eng Des, STEM:150",
+        "10:00-11:20": "LAB, Eng Des, STEM:150",
+        "11:30-12:50": "free",
+        "1:00-2:20": "free",
+        "2:30-3:50": "Lec, Tmwrk + cmmctn CRX:C407",
+        "4:00-5:20": "Lec, Tmwrk + cmmctn CRX:C407",
+        "5:30-6:50": "free",
+        "7:00-8:20": "free"
+      },
+      "Friday": {
+        "6:30-8:00": "gym",
+        "8:30-9:50": "free",
+        "10:00-11:20": "Lec, Calc and Vec, SocSci:2005",
+        "11:30-12:50": "free",
+        "1:00-2:20": "Lec, Eng Des, CRX:C010",
+        "2:30-3:50": "Lec, CALCII, Montpetit:203",
+        "4:00-5:20": "free",
+        "5:30-6:50": "free",
+        "7:00-8:20": "free"
+      },
+      "Saturday": { "All Day": "Rest & Recovery" },
+      "Sunday": { "All Day": "Rest & Meal Prep" }
+    };
+
+    const WORKOUTS = {
+      "Monday": {
+        focus: "Heavy Upper Body + Pronation",
+        exercises: [
+          { name: "Flat Barbell Bench Press", sets: "4 × 5–6 (Rest 3m)", note: "Main chest & tricep strength", aw: false },
+          { name: "Weighted Neutral-Grip Pull-Ups", sets: "4 × 5–8 (Rest 3m)", note: "Lat & brachioradialis back pressure", aw: false },
+          { name: "Chest-Supported Machine Row", sets: "3 × 8–10 (Rest 2m)", note: "Upper-back thickness", aw: false },
+          { name: "Incline Dumbbell Press", sets: "3 × 8–10 (Rest 2m)", note: "Upper chest & shoulder stability", aw: false },
+          { name: "Cable Rope Hammer Curls", sets: "3 × 10–12 (Rest 90s)", note: "Thumbs up; builds elbow-lock strength", aw: false },
+          { name: "Cable Pronation Pulls", sets: "3 × 10 (Rest 90s)", note: "Strap over thumb; pull back & turn palm down", aw: true }
+        ]
+      },
+      "Tuesday": {
+        focus: "Heavy Lower Body + Riser",
+        exercises: [
+          { name: "Barbell Back Squat", sets: "4 × 5–6 (Rest 3m)", note: "Core bracing & lower-body power", aw: false },
+          { name: "Romanian Deadlift (RDL)", sets: "3 × 8–10 (Rest 2.5m)", note: "Hamstrings & glutes", aw: false },
+          { name: "Leg Press", sets: "3 × 10–12 (Rest 2m)", note: "Quad hypertrophy", aw: false },
+          { name: "Seated or Lying Leg Curls", sets: "3 × 10–12 (Rest 90s)", note: "Knee stability & hamstring isolation", aw: false },
+          { name: "Standing Calf Raises + Hanging Leg Raises", sets: "3 × 12–15 each (Rest 90s)", note: "Superset calves & abs", aw: false },
+          { name: "Cable Rising Curls", sets: "3 × 10–12 (Rest 90s)", note: "Low pulley strap over index/middle knuckles; lift straight up", aw: true }
+        ]
+      },
+      "Wednesday": {
+        focus: "Shoulders/Upper + Light Cupping (Pre-Practice)",
+        exercises: [
+          { name: "Seated Dumbbell Overhead Press", sets: "4 × 6–8 (Rest 2.5m)", note: "Overhead pressing strength", aw: false },
+          { name: "Wide-Grip Lat Pulldowns", sets: "3 × 10–12 (Rest 2m)", note: "Controlled lats without straining biceps", aw: false },
+          { name: "Pec Deck or Cable Chest Flyes", sets: "3 × 12–15 (Rest 90s)", note: "Chest isolation", aw: false },
+          { name: "Dumbbell Lateral Raises", sets: "4 × 12–15 (Rest 90s)", note: "Side delts", aw: false },
+          { name: "Cable Rope Tricep Pushdowns + Face Pulls", sets: "3 × 12–15 each (Rest 90s)", note: "Superset triceps & rotator cuff health", aw: false },
+          { name: "Light Seated Cable Wrist Curls (Cupping)", sets: "2 × 20 (Rest 60s)", note: "Very light weight; blood flow only before Thursday practice", aw: true }
+        ]
+      },
+      "Thursday": {
+        focus: "Club Practice (No Morning Lifting)",
+        exercises: [
+          { name: "Evening Arm Wrestling Club Practice", sets: "Table Sparring", note: "Focus on hydration, protein intake, and thorough wrist/elbow warm-up before pulling.", aw: true }
+        ]
+      },
+      "Friday": {
+        focus: "Deadlift/Full Upper + Cupping & Riser",
+        exercises: [
+          { name: "Conventional or Trap Bar Deadlift", sets: "4 × 4–5 (Rest 3m)", note: "Total-body posterior chain strength", aw: false },
+          { name: "Bulgarian Split Squats", sets: "3 × 8 / leg (Rest 2m)", note: "Single-leg strength & balance", aw: false },
+          { name: "Single-Arm Dumbbell Row", sets: "3 × 8–10 / arm (Rest 90s)", note: "Heavy lat & grip endurance", aw: false },
+          { name: "Weighted Dips or Close-Grip Bench", sets: "3 × 8–10 (Rest 2m)", note: "Pressing lockout strength", aw: false },
+          { name: "EZ-Bar Preacher Curls", sets: "3 × 8–10 (Rest 90s)", note: "Stop just short of full lockout at the bottom", aw: false },
+          { name: "Seated Cable Wrist Curls (Cupping)", sets: "3 × 10–12 (Rest 90s)", note: "Let D-handle roll into fingers, then curl wrist tight", aw: true },
+                    { name: "Cable Rising Curls", sets: "3 × 10–12 (Rest 90s)", note: "Strap over top knuckles; keep elbow pinned at 90°", aw: true }
+        ]
+      },
+      "Saturday": {
+        focus: "Active Recovery",
+        exercises: [
+          { name: "Rest Day", sets: "Off", note: "Light walking, mobility, and tendon recovery.", aw: false }
+        ]
+      },
+      "Sunday": {
+        focus: "Rest & Prep",
+        exercises: [
+          { name: "Rest Day", sets: "Off", note: "Prepare meals and gear for Monday 6:30 AM lift.", aw: false }
+        ]
+      }
+    };
+
+    // Load saved data or fallback to defaults
+    let scheduleData = JSON.parse(localStorage.getItem("customSchedule")) || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+    let reminders = JSON.parse(localStorage.getItem("customReminders")) || new Array();
+
+    const todayObj = new Date();
+    const todayName = todayObj.toLocaleDateString("en-US", { weekday: "long" });
+    let selectedDay = DAYS.includes(todayName) ? todayName : "Monday";
+
+    document.getElementById("header-date").textContent = todayObj.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric"
+    });
+
+    // Fetch Weather in Fahrenheit
+    async function loadWeather() {
+      const host = "api." + "open-meteo.com";
+      const path = "/v1/" + "forecast";
+      const query = "?latitude=45.4222&longitude=-75.6824&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=1";
+      const url = "https://" + host + path + query;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const high = data.daily.temperature_2m_max.at(0);
+        const low = data.daily.temperature_2m_min.at(0);
+        const precip = data.daily.precipitation_probability_max.at(0);
+        document.getElementById("weather-text").textContent = "High " + high + "°F  •  Low " + low + "°F  •  Precip " + precip + "%";
+      } catch (err) {
+        document.getElementById("weather-text").textContent = "Forecast unavailable";
+      }
+    }
+
+    // Render Day Tabs
+    function renderTabs() {
+      const container = document.getElementById("day-tabs");
+      container.innerHTML = "";
+      DAYS.forEach(function(day) {
+        const btn = document.createElement("button");
+        const isSelected = day === selectedDay;
+        const isToday = day === todayName;
+        btn.className = "px-4 py-2 rounded-lg text-sm font-medium transition " + (
+          isSelected
+            ? "bg-sky-600 text-white shadow"
+            : "bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white border border-slate-800"
+        );
+        btn.textContent = isToday ? day + " (Today)" : day;
+        btn.onclick = function() {
+          selectedDay = day;
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // Render Schedule with Inline Editing
+    function renderSchedule() {
+      const container = document.getElementById("schedule-list");
+      container.innerHTML = "";
+      const slots = scheduleData[selectedDay] || {};
+
+      Object.entries(slots).forEach(function(entry) {
+        const time = entry.at(0);
+        const activity = entry.at(1);
+        const row = document.createElement("div");
+        const isFree = activity.trim().toLowerCase() === "free";
+        const isGym = activity.trim().toLowerCase() === "gym";
+
+        row.className = "flex items-center justify-between p-3 rounded-xl border transition " + (
+          isGym
+            ? "bg-amber-950/30 border-amber-800/50"
+            : isFree
+              ? "bg-emerald-950/20 border-emerald-900/40"
+              : "bg-slate-950/60 border-slate-800"
+        );
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "text-xs font-mono text-slate-400 w-28 shrink-0";
+        timeSpan.textContent = time;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = activity;
+        input.className = "flex-1 bg-transparent text-sm font-medium focus:outline-none focus:bg-slate-900 focus:px-2 focus:py-1 rounded " + (
+          isGym ? "text-amber-300" : isFree ? "text-emerald-400" : "text-slate-100"
+        );
+
+        input.onchange = function(e) {
+          scheduleData[selectedDay][time] = e.target.value;
+          localStorage.setItem("customSchedule", JSON.stringify(scheduleData));
+          renderSchedule();
+          renderPrep();
+        };
+
+        row.appendChild(timeSpan);
+        row.appendChild(input);
+        container.appendChild(row);
+      });
+    }
+
+    function resetSchedule() {
+      if (confirm("Reset your schedule back to the default class & gym times?")) {
+        scheduleData = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+        localStorage.setItem("customSchedule", JSON.stringify(scheduleData));
+        renderAll();
+      }
+    }
+
+    // Render Daily Prep Notes
+    function renderPrep() {
+      const prepEl = document.getElementById("prep-text");
+      prepEl.innerHTML = "";
+      const slots = Object.values(scheduleData[selectedDay] || {}).map(function(s) {
+        return s.trim().toLowerCase();
+      });
+      const hasGym = slots.includes("gym");
+
+      if (hasGym) {
+        const p1 = document.createElement("p");
+        p1.textContent = "6:15 AM Fuel: 16 oz water + fast carbs & protein before lifting.";
+        const p2 = document.createElement("p");
+        p2.textContent = "6:30–6:40 AM Warm-Up: Arm circles, band pull-aparts, wrist rotations & 2 ramp-up sets.";
+        prepEl.appendChild(p1);
+        prepEl.appendChild(p2);
+      } else if (selectedDay === "Thursday") {
+        const p1 = document.createElement("p");
+        p1.textContent = "Club Practice Day: Stay well-hydrated during labs/lectures & hit daily protein.";
+        const p2 = document.createElement("p");
+        p2.textContent = "Table Focus: Warm up shoulders, wrists, and elbows thoroughly before pulling.";
+        prepEl.appendChild(p1);
+        prepEl.appendChild(p2);
+      } else {
+        const p1 = document.createElement("p");
+        p1.textContent = "Rest & recovery focus. Keep hydration and protein steady.";
+        prepEl.appendChild(p1);
+      }
+    }
+
+    // Render Workout
+    function renderWorkout() {
+      const workout = WORKOUTS[selectedDay];
+      document.getElementById("workout-focus").textContent = workout.focus;
+      const container = document.getElementById("workout-list");
+      container.innerHTML = "";
+
+      workout.exercises.forEach(function(ex) {
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-xl border " + (
+          ex.aw ? "bg-amber-950/25 border-amber-700/50" : "bg-slate-950/60 border-slate-800"
+        );
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-center justify-between gap-2 mb-1";
+
+        const title = document.createElement("h3");
+        title.className = "font-semibold text-sm " + (ex.aw ? "text-amber-300" : "text-white");
+        title.textContent = ex.name;
+
+        const sets = document.createElement("span");
+        sets.className = "text-xs font-mono text-slate-400 shrink-0";
+        sets.textContent = ex.sets;
+
+        const note = document.createElement("p");
+        note.className = "text-xs text-slate-400";
+        note.textContent = ex.note;
+
+        topRow.appendChild(title);
+        topRow.appendChild(sets);
+        card.appendChild(topRow);
+        card.appendChild(note);
+        container.appendChild(card);
+      });
+    }
+
+    // Render Reminders
+    function renderReminders() {
+      const list = document.getElementById("reminder-list");
+      list.innerHTML = "";
+
+      if (reminders.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "text-slate-500 text-xs italic";
+        empty.textContent = "No reminders added yet.";
+        list.appendChild(empty);
+        return;
+      }
+
+      reminders.forEach(function(item, index) {
+        const li = document.createElement("li");
+        li.className = "flex items-center justify-between bg-slate-950/60 border border-slate-800 px-3 py-2 rounded-lg";
+
+        const label = document.createElement("label");
+        label.className = "flex items-center gap-2 cursor-pointer flex-1";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = item.done;
+        checkbox.className = "rounded border-slate-600 text-sky-500 focus:ring-0";
+        checkbox.onchange = function() { toggleReminder(index); };
+
+        const span = document.createElement("span");
+        span.className = item.done ? "line-through text-slate-500" : "text-slate-200";
+        span.textContent = item.text;
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "text-slate-500 hover:text-rose-400 text-xs ml-2";
+        delBtn.textContent = "✕";
+        delBtn.onclick = function() { deleteReminder(index); };
+
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        li.appendChild(label);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("reminder-form").onsubmit = function(e) {
+      e.preventDefault();
+      const input = document.getElementById("reminder-input");
+      if (!input.value.trim()) return;
+      reminders.push({ text: input.value.trim(), done: false });
+      localStorage.setItem("customReminders", JSON.stringify(reminders));
+      input.value = "";
+      renderReminders();
+    };
+
+    function toggleReminder(index) {
+      reminders[index].done = !reminders[index].done;
+      localStorage.setItem("customReminders", JSON.stringify(reminders));
+      renderReminders();
+    }
+
+          function deleteReminder(index) {
+      reminders.splice(index, 1);
+      localStorage.setItem("customReminders", JSON.stringify(reminders));
+      renderReminders();
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderSchedule();
+      renderPrep();
+      renderWorkout();
+      renderReminders();
+    }
+
+    loadWeather();
+    renderAll();
+  </script>
+</body>
+</html>
+
+
