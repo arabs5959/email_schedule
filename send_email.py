@@ -85,7 +85,7 @@ msg.set_content(
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
-with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
+with smtplib.SMTP_SSL(smtp.gmail.com", 465) as smtp:
     smtp.login(email_address, app_password)
     smtp.send_message(msg)
     print(f"Sent email at: {now.strftime('%Y-%m-%d %I:%M %p %Z')}")
