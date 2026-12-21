@@ -167,7 +167,7 @@ msg.set_content(
     f"{'-' * 45}\n"
     f"{formatted_schedule}\n\n"
     f"{formatted_workout}\n\n"
-    f"Live Dashboard: https://github.io"
+    f"Live Dashboard: https://arabs5959.github.io/home_page_4_me/"
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
