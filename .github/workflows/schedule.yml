@@ -1,9 +1,7 @@
 name: Scheduled Email
-on: 
-  schedule:
-    - cron: '17 11 * * 0-6'
-    - cron: '17 20 * * 0-6'  
+on:
   workflow_dispatch:
+
 jobs:
   send-email:
     runs-on: ubuntu-latest
@@ -16,11 +14,6 @@ jobs:
           python-version: '3.11'
       - name: Run email script
         env:
-            EMAIL_USER: ${{secrets.EMAIL_USER}}
-            EMAIL_PASS: ${{secrets.EMAIL_PASS}}
+          EMAIL_USER: ${{secrets.EMAIL_USER}}
+          EMAIL_PASS: ${{secrets.EMAIL_PASS}}
         run: python send_email.py
-          
-        
-        
-    
-  
