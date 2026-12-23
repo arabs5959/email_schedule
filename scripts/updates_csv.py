@@ -2,8 +2,9 @@ import csv
 import re
 import pdfplumber
 
-pdf_filename = "your_brightspace_calendar.pdf"
+pdf_filename = "scripts/brightspace_calendar.pdf"
 csv_filename = "deadlines.csv"
+
 
 full_text = ""
 with pdfplumber.open(pdf_filename) as pdf:
