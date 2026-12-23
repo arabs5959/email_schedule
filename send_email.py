@@ -5,6 +5,7 @@ from email.message import EmailMessage
 import os
 import urllib.request
 import json
+import csv
 
 # Load schedule and reminders from data.json
 with open("data.json", "r", encoding="utf-8") as f:
@@ -92,6 +93,7 @@ def get_weather():
     except Exception as e:
         return f"  Weather unavailable today ({e})"
 
+
 def get_daily_prep(day_name, has_gym):
     """Returns targeted pre-workout or club practice prep reminders."""
     if has_gym:
@@ -106,6 +108,48 @@ def get_daily_prep(day_name, has_gym):
         )
     else:
         return "  - Rest Day: Focus on hydration, mobility, and recovery."
+
+
+def get_upcoming_deadlines(now, csv_path="deadlines.csv", days_ahead=7):
+    """Reads deadlines.csv and returns assignments due within the lookahead window."""
+    tz = now.tzinfo
+    today = now.date()
+    upcoming = []
+
+    try:
+        with open(csv_path, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                naive_dt = datetime.strptime(row["Date"], "%b %d, %Y %I:%M %p")
+                due_dt = naive_dt.replace(tzinfo=tz)
+
+                # Skip deadlines that have already passed
+                if due_dt < now:
+                    continue
+
+                days_left = (due_dt.date() - today).days
+
+                if days_left <= days_ahead:
+                    if days_left == 0:
+                        urgency = "DUE TODAY"
+                    elif days_left == 1:
+                        urgency = "Due Tomorrow"
+                    else:
+                        urgency = f"In {days_left} days"
+
+                    time_str = due_dt.strftime("%a, %b %d at %I:%M %p")
+                    upcoming.append(
+                        (due_dt, f"  - [{urgency}] {row['Course']}: {row['Event']} ({time_str})")
+                    )
+    except FileNotFoundError:
+        return "  No deadlines.csv file found."
+
+    if not upcoming:
+        return f"  No assignments due in the next {days_ahead} days!"
+
+    upcoming.sort(key=lambda x: x[0])
+    return "\n".join(item[1] for item in upcoming)
+
 
 # Get current time in EST/EDT
 now = datetime.now(ZoneInfo("America/New_York"))
@@ -126,6 +170,9 @@ if active_reminders:
     formatted_reminders = "\n".join(f"  - {text}" for text in active_reminders)
 else:
     formatted_reminders = "  None"
+
+# Format upcoming Brightspace deadlines
+formatted_deadlines = get_upcoming_deadlines(now, csv_path="deadlines.csv", days_ahead=7)
 
 # Look up today's workout and format it neatly
 todays_workout = workouts.get(day)
@@ -160,6 +207,9 @@ msg.set_content(
     f"IMPORTANT REMINDERS\n"
     f"{'-' * 45}\n"
     f"{formatted_reminders}\n\n"
+    f"UPCOMING DEADLINES (NEXT 7 DAYS)\n"
+    f"{'-' * 45}\n"
+    f"{formatted_deadlines}\n\n"
     f"DAILY PREP & NUTRITION\n"
     f"{'-' * 45}\n"
     f"{daily_prep}\n\n"
@@ -167,7 +217,7 @@ msg.set_content(
     f"{'-' * 45}\n"
     f"{formatted_schedule}\n\n"
     f"{formatted_workout}\n\n"
-    f"Live Dashboard: https://arabs5959.github.io/home_page_4_me/"
+    f"Live Dashboard: https://github.io"
     f"Sent at: {now.strftime('%I:%M %p %Z')}"
 )
 
